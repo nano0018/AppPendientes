@@ -19,6 +19,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.dacif.pendientes.MAX_RECORDATORIOS
 import com.dacif.pendientes.ReminderScheduler
+import com.dacif.pendientes.Resumen
 import com.dacif.pendientes.SecretStore
 import kotlinx.datetime.Instant
 import java.security.KeyStore
@@ -51,31 +52,91 @@ class AndroidReminderScheduler(private val ctx: Context) : ReminderScheduler {
     override fun cancel(id: String) {
         repeat(MAX_RECORDATORIOS) { alarmas.cancel(intent(id, it)) }
     }
+
+    override fun notifyNow(title: String, body: String): Boolean =
+        mostrarNotificacion(ctx, title, body, "prueba-inmediata".hashCode())
+
+    override val soportaResumen: Boolean get() = true
+
+    override fun scheduleDigest(at: Instant?) {
+        val pi = PendingIntent.getBroadcast(
+            ctx, 1, Intent(ctx, DigestReceiver::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        alarmas.cancel(pi)
+        if (at != null) alarmas.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilliseconds(), pi)
+    }
+
+    override fun showDigest(resumen: Resumen): Boolean = mostrarResumen(ctx, resumen)
 }
+
+/** Se dispara a la hora del resumen: arma el resumen con los datos de ese momento y programa el de mañana. */
+class DigestReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, i: Intent) {
+        val c = ctx.controller
+        c.resumenActual()?.let { mostrarResumen(ctx, it) }
+        c.programarResumen()
+    }
+}
+
+private const val CANAL_RESUMEN = "resumen-diario"
+private const val ID_NOTIF_RESUMEN = 8_0_0
+
+fun mostrarResumen(ctx: Context, r: Resumen): Boolean {
+    if (!puedeNotificar(ctx)) return false
+    ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(
+        NotificationChannel(CANAL_RESUMEN, "Resumen diario", NotificationManager.IMPORTANCE_DEFAULT),
+    )
+    val estilo = NotificationCompat.InboxStyle().setSummaryText(r.texto)
+    r.lineas.forEach { estilo.addLine(it) }
+    val n = NotificationCompat.Builder(ctx, CANAL_RESUMEN)
+        .setSmallIcon(R.drawable.ic_notificacion)
+        .setColor(0xFF2B5FA8.toInt())
+        .setContentTitle(r.titulo)
+        .setContentText(r.texto)
+        .setStyle(estilo)
+        .setContentIntent(abrirApp(ctx))
+        .setAutoCancel(true)
+        .build()
+    NotificationManagerCompat.from(ctx).notify(ID_NOTIF_RESUMEN, n)
+    return true
+}
+
+private fun puedeNotificar(ctx: Context): Boolean {
+    if (Build.VERSION.SDK_INT >= 33 &&
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+    ) return false
+    return NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+}
+
+private fun abrirApp(ctx: Context): PendingIntent = PendingIntent.getActivity(
+    ctx, 0,
+    Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+    PendingIntent.FLAG_IMMUTABLE,
+)
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, i: Intent) {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return
-        crearCanal(ctx)
-        val abrir = PendingIntent.getActivity(
-            ctx, 0,
-            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-        val n = NotificationCompat.Builder(ctx, CANAL)
-            .setSmallIcon(R.drawable.ic_notificacion)
-            .setColor(0xFF2B5FA8.toInt())
-            .setContentTitle(i.getStringExtra("titulo") ?: "Pendiente")
-            .setContentText(i.getStringExtra("cuerpo"))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setContentIntent(abrir)
-            .setAutoCancel(true)
-            .build()
-        NotificationManagerCompat.from(ctx).notify(i.getIntExtra("notifId", 0), n)
+        mostrarNotificacion(ctx, i.getStringExtra("titulo") ?: "Pendiente", i.getStringExtra("cuerpo") ?: "", i.getIntExtra("notifId", 0))
     }
+}
+
+/** false si el usuario no ha permitido las notificaciones de la app. */
+fun mostrarNotificacion(ctx: Context, titulo: String, cuerpo: String, notifId: Int): Boolean {
+    if (!puedeNotificar(ctx)) return false
+    crearCanal(ctx)
+    val n = NotificationCompat.Builder(ctx, CANAL)
+        .setSmallIcon(R.drawable.ic_notificacion)
+        .setColor(0xFF2B5FA8.toInt())
+        .setContentTitle(titulo)
+        .setContentText(cuerpo)
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setCategory(NotificationCompat.CATEGORY_REMINDER)
+        .setContentIntent(abrirApp(ctx))
+        .setAutoCancel(true)
+        .build()
+    NotificationManagerCompat.from(ctx).notify(notifId, n)
+    return true
 }
 
 fun crearCanal(ctx: Context) {

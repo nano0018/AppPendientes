@@ -41,6 +41,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -422,6 +423,31 @@ private fun AjustesPantalla(
             OutlinedButton(onClick = { controller.cambiarHora(hora - 1) }, enabled = hora > 0) { Text("−") }
             Text("${hora.toString().padStart(2, '0')}:00", fontFamily = FontFamily.Monospace, fontSize = 18.sp)
             OutlinedButton(onClick = { controller.cambiarHora(hora + 1) }, enabled = hora < 23) { Text("+") }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            OutlinedButton(onClick = { avisar(controller.probarNotificacion().mensaje) }) { Text("Probar notificación") }
+            OutlinedButton(onClick = { avisar(controller.probarRecordatorioEnUnMinuto().mensaje) }) { Text("Probar en 1 minuto") }
+        }
+
+        if (controller.soportaResumen) {
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            Seccion("Resumen diario")
+            Text(
+                "Una notificación cada mañana con lo vencido, lo de hoy, lo de esta semana y lo de prioridad alta. " +
+                    "Si no hay nada urgente, no se envía.",
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Switch(checked = estado.ajustes.resumenDiario, onCheckedChange = { controller.cambiarResumen(it) })
+                Text(if (estado.ajustes.resumenDiario) "Activado" else "Desactivado")
+            }
+            val hr = estado.ajustes.horaResumen
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { controller.cambiarHoraResumen(hr - 1) }, enabled = estado.ajustes.resumenDiario && hr > 0) { Text("−") }
+                Text("${hr.toString().padStart(2, '0')}:00", fontFamily = FontFamily.Monospace, fontSize = 18.sp)
+                OutlinedButton(onClick = { controller.cambiarHoraResumen(hr + 1) }, enabled = estado.ajustes.resumenDiario && hr < 23) { Text("+") }
+            }
+            OutlinedButton(onClick = { avisar(controller.probarResumen().mensaje) }) { Text("Probar resumen") }
         }
         Spacer(Modifier.height(24.dp))
     }

@@ -10,6 +10,8 @@ import kotlinx.serialization.Serializable
 data class Ajustes(
     val url: String = "",
     val horaRecordatorio: Int = 8,
+    val resumenDiario: Boolean = true,
+    val horaResumen: Int = 8,
     val ultimaSync: String? = null,
     val ultimoError: String? = null,
     val generadoEn: String? = null,

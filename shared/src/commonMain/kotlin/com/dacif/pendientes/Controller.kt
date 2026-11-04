@@ -148,9 +148,53 @@ class PendientesController(
 
     // ---------- Recordatorios ----------
 
+    fun probarNotificacion(): Resultado =
+        if (scheduler.notifyNow("Prueba de Pendientes", "Así se verán los recordatorios.")) {
+            Resultado(true, "Notificación enviada.")
+        } else {
+            Resultado(false, "No se pudo mostrar: revisa que las notificaciones estén permitidas para Pendientes.")
+        }
+
+    /** Programa una notificación por el mismo camino que los recordatorios reales. */
+    fun probarRecordatorioEnUnMinuto(): Resultado {
+        val en = Clock.System.now() + kotlin.time.Duration.parse("60s")
+        scheduler.cancel(ID_PRUEBA)
+        scheduler.schedule(ID_PRUEBA, "Prueba de recordatorio", "Programado hace un minuto.", listOf(en))
+        return Resultado(true, "Recordatorio de prueba programado para ${en.fmtLocal()}. Puedes cerrar la app.")
+    }
+
     fun reprogramarTodo() {
         val e = store.state.value
         e.pendientes.forEach { reprogramar(it, e.ajustes.horaRecordatorio) }
+        programarResumen()
+    }
+
+    // ---------- Resumen diario (Android) ----------
+
+    val soportaResumen: Boolean get() = scheduler.soportaResumen
+
+    fun programarResumen() {
+        if (!scheduler.soportaResumen) return
+        val a = store.state.value.ajustes
+        scheduler.scheduleDigest(if (a.resumenDiario) proximoResumen(Clock.System.now(), a.horaResumen) else null)
+    }
+
+    fun cambiarResumen(activo: Boolean) {
+        store.update { it.copy(ajustes = it.ajustes.copy(resumenDiario = activo)) }
+        programarResumen()
+    }
+
+    fun cambiarHoraResumen(hora: Int) {
+        store.update { it.copy(ajustes = it.ajustes.copy(horaResumen = hora.coerceIn(0, 23))) }
+        programarResumen()
+    }
+
+    fun resumenActual(): Resumen? = resumenDelDia(store.state.value.pendientes, today())
+
+    fun probarResumen(): Resultado {
+        val r = resumenActual() ?: Resumen("Pendientes de hoy", "Nada vencido ni urgente por ahora.", emptyList())
+        return if (scheduler.showDigest(r)) Resultado(true, "Resumen enviado.")
+        else Resultado(false, "No se pudo mostrar: revisa que las notificaciones estén permitidas para Pendientes.")
     }
 
     private fun reprogramar(p: Pendiente, hora: Int) {

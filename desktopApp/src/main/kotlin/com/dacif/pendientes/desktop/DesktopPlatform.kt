@@ -51,6 +51,11 @@ class DesktopReminderScheduler(
     override fun cancel(id: String) {
         programados.remove(id)
     }
+
+    override fun notifyNow(title: String, body: String): Boolean {
+        notificar(title, body)
+        return true
+    }
 }
 
 /** Guarda la clave privada cifrada con DPAPI (solo el usuario de Windows actual puede leerla). */

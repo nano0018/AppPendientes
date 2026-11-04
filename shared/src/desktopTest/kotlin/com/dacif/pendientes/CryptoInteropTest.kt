@@ -44,6 +44,7 @@ class CryptoInteropTest {
         val scheduler = object : ReminderScheduler {
             override fun schedule(id: String, title: String, body: String, times: List<kotlinx.datetime.Instant>) { programados[id] = times.size }
             override fun cancel(id: String) { programados.remove(id) }
+            override fun notifyNow(title: String, body: String) = true
         }
         var guardada: String? = null
         val secrets = object : SecretStore {

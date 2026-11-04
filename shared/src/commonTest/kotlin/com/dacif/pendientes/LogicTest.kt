@@ -52,6 +52,27 @@ class LogicTest {
         assertEquals(listOf(Instant.parse("2026-11-05T13:00:00Z")), reminderTimes(p("x", "2026-11-05"), 8, nueveAm, tz))
     }
 
+    @Test fun resumenDiario() {
+        val r = resumenDelDia(
+            listOf(p("v1", "2026-11-01"), p("v2", "2026-11-03"), p("hoy", "2026-11-04"), p("sem", "2026-11-08"),
+                p("lejos", "2026-12-20"), p("hecho", "2026-11-04", status = STATUS_HECHO)),
+            hoy,
+        )!!
+        assertEquals("Pendientes de hoy (5 abiertos)", r.titulo)
+        assertEquals("2 vencidos · 1 para hoy · 1 esta semana", r.texto)
+        assertEquals("Venció hace 3 días: v1", r.lineas.first())
+        assertEquals(4, r.lineas.size)
+        assertEquals(null, resumenDelDia(listOf(p("lejos", "2026-12-20")), hoy))
+        assertEquals("1 de prioridad alta", resumenDelDia(listOf(p("a", pri = "alta")), hoy)!!.texto)
+    }
+
+    @Test fun horaDelResumen() {
+        val tz = TimeZone.of("America/Bogota")
+        // 07:00 en Bogotá → hoy a las 08:00; 09:00 → mañana a las 08:00.
+        assertEquals(Instant.parse("2026-11-04T13:00:00Z"), proximoResumen(Instant.parse("2026-11-04T12:00:00Z"), 8, tz))
+        assertEquals(Instant.parse("2026-11-05T13:00:00Z"), proximoResumen(Instant.parse("2026-11-04T14:00:00Z"), 8, tz))
+    }
+
     @Test fun enlacesOneDrive() {
         assertEquals(
             "https://contoso.sharepoint.com/:u:/g/personal/x/EAbc?e=123&download=1",
@@ -62,6 +83,10 @@ class LogicTest {
             "https://api.onedrive.com/v1.0/shares/u!aHR0cHM6Ly9vbmVkcml2ZS5saXZlLmNvbS9yZWRpcj9yZXNpZD0xMjMxMjQ0MTkzOTEyITEyJmF1dGhLZXk9MTIwMTkxOSExMjkyMSEx/root/content",
             OneDriveLink.toDirectDownload("https://onedrive.live.com/redir?resid=1231244193912!12&authKey=1201919!12921!1"),
         )
+        // OneDrive personal, formato nuevo (corto y tras la redirección).
+        val esperado = "https://my.microsoftpersonalcontent.com/personal/ed4877b92b4032d6/_layouts/15/download.aspx?share=IQCiaG8k9Ql7RaJs7SbD_trOAfQ-3FST5IKSMwNAahbDN70"
+        assertEquals(esperado, OneDriveLink.toDirectDownload("https://1drv.ms/u/c/ed4877b92b4032d6/IQCiaG8k9Ql7RaJs7SbD_trOAfQ-3FST5IKSMwNAahbDN70?e=SIAxVY"))
+        assertEquals(esperado, OneDriveLink.toDirectDownload("https://onedrive.live.com/:u:/g/personal/ED4877B92B4032D6/IQCiaG8k9Ql7RaJs7SbD_trOAfQ-3FST5IKSMwNAahbDN70?resid=X&e=SIAxVY"))
         assertEquals("https://x.org/a.json", OneDriveLink.toDirectDownload(" https://x.org/a.json "))
         val ya = "https://contoso.sharepoint.com/a?download=1"
         assertEquals(ya, OneDriveLink.toDirectDownload(ya))
