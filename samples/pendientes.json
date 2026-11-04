@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "generadoEn": "2026-11-04T08:00:00-05:00",
+  "pendientes": [
+    {
+      "id": "lote13-acta-parcial-3",
+      "categoria": "Lote 13",
+      "title": "Revisar acta parcial n.º 3 de obra",
+      "detail": "La interventoría envió el acta para visto bueno; verificar cantidades contra el informe mensual.",
+      "priority": "alta",
+      "due": "2026-11-06",
+      "status": "pendiente",
+      "fuente": "Correo interventoría 03/11",
+      "updatedAt": "2026-11-04T08:00:00-05:00"
+    },
+    {
+      "id": "lote13-poliza-ampliacion",
+      "categoria": "Lote 13",
+      "title": "Solicitar ampliación de póliza de cumplimiento",
+      "detail": "",
+      "priority": "media",
+      "due": "2026-11-14",
+      "remindAt": "2026-11-10T09:00:00-05:00",
+      "status": "pendiente",
+      "fuente": "Correo contratista 02/11",
+      "updatedAt": "2026-11-04T08:00:00-05:00"
+    },
+    {
+      "id": "lote12-informe-mensual-octubre",
+      "categoria": "Lote 12",
+      "title": "Aprobar informe mensual de octubre",
+      "detail": "Pendiente de observaciones de la supervisión técnica.",
+      "priority": "media",
+      "due": "2026-11-12",
+      "status": "pendiente",
+      "fuente": "Correo enviado 31/10",
+      "updatedAt": "2026-11-04T08:00:00-05:00"
+    },
+    {
+      "id": "otros-comite-seguimiento",
+      "categoria": "Otros FENOGE",
+      "title": "Preparar presentación para comité de seguimiento",
+      "detail": "",
+      "priority": "baja",
+      "due": null,
+      "status": "pendiente",
+      "fuente": "Reunión 30/10",
+      "updatedAt": "2026-11-04T08:00:00-05:00"
+    }
+  ]
+}
