@@ -1,0 +1,11 @@
+.gradle/
+build/
+.idea/
+.kotlin/
+local.properties
+*.iml
+# Claves reales: nunca al repositorio (las de prueba de los tests sí se versionan)
+privada.pem
+publica.pem
+*.enc.json
+!shared/src/desktopTest/resources/**
