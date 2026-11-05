@@ -79,18 +79,35 @@ fun main() {
             },
         )
 
-        // Cerrar la ventana la oculta: la app sigue en la bandeja para poder avisar.
-        Window(
-            onCloseRequest = { visible = false },
-            visible = visible,
-            title = "Pendientes",
-            icon = IconoPendientes,
-            state = windowState,
-        ) {
-            PendientesApp(controller) { onTexto ->
-                elegirArchivo(window)?.let { onTexto(it.readText(Charsets.UTF_8)) }
+        // Cerrar la ventana la destruye (no solo la oculta) para liberar Skia/Direct3D y el árbol de UI;
+        // la app sigue en la bandeja para poder avisar. windowState vive fuera, así que conserva tamaño y posición.
+        if (visible) {
+            Window(
+                onCloseRequest = {
+                    visible = false
+                    liberarMemoriaAlOcultar(scope)
+                },
+                title = "Pendientes",
+                icon = IconoPendientes,
+                state = windowState,
+            ) {
+                PendientesApp(controller) { onTexto ->
+                    elegirArchivo(window)?.let { onTexto(it.readText(Charsets.UTF_8)) }
+                }
             }
         }
+    }
+}
+
+/**
+ * Tras destruir la ventana, sus recursos nativos (Skia) se sueltan cuando el GC recoge los objetos Java
+ * que los envuelven. Un GC completo hace que eso pase ya y, con SerialGC y MaxHeapFreeRatio, que el heap
+ * sobrante se devuelva a Windows.
+ */
+private fun liberarMemoriaAlOcultar(scope: CoroutineScope) {
+    scope.launch {
+        delay(2_000) // deja que Compose termine de desmontar la ventana
+        System.gc()
     }
 }
 
