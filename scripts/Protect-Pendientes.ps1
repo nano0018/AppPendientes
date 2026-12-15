@@ -14,6 +14,13 @@
   Si -Out apunta siempre al mismo archivo dentro de la carpeta de OneDrive, el enlace compartido
   no cambia y la app recibe la versión nueva en la siguiente sincronización.
 
+  Sin -In ni -FromClipboard usa pendientes.json de C:\FEN_TMP (o el único .json que haya ahí).
+  -In acepta un archivo o una carpeta; -In . usa la carpeta actual.
+
+.EXAMPLE
+  # Toma C:\FEN_TMP\pendientes.json:
+  pwsh -File C:\ruta\scripts\Protect-Pendientes.ps1 -Out "$env:OneDrive\Pendientes\pendientes.enc.json"
+
 .EXAMPLE
   pwsh -File scripts\Protect-Pendientes.ps1 -In .\pendientes.json -Out "$env:OneDrive\Pendientes\pendientes.enc.json"
 
@@ -23,7 +30,7 @@
 #>
 [CmdletBinding(DefaultParameterSetName = 'Archivo')]
 param(
-    [Parameter(Mandatory, ParameterSetName = 'Archivo', Position = 0)][string]$In,
+    [Parameter(ParameterSetName = 'Archivo', Position = 0)][string]$In = 'C:\FEN_TMP',
     [Parameter(Mandatory, ParameterSetName = 'Portapapeles')][switch]$FromClipboard,
     [string]$Out,
     [string]$PublicKey = (Join-Path $HOME 'PendientesKeys\publica.pem')
@@ -34,6 +41,21 @@ if ($FromClipboard) {
     $json = Get-Clipboard -Raw
     if (-not $Out) { $Out = Join-Path (Get-Location) 'pendientes.enc.json' }
 } else {
+    # Comillas que vienen de "Copiar como ruta" o escritas a mano.
+    $In = $In.Trim().Trim('"', "'")
+    if (-not $In) { $In = (Get-Location).Path }
+    if (Test-Path -LiteralPath $In -PathType Container) {
+        $carpeta = $In
+        $In = Join-Path $carpeta 'pendientes.json'
+        if (-not (Test-Path -LiteralPath $In -PathType Leaf)) {
+            $candidatos = @(Get-ChildItem -LiteralPath $carpeta -Filter *.json -File | Where-Object Name -notlike '*.enc.json')
+            if ($candidatos.Count -ne 1) {
+                throw "No hay pendientes.json en '$carpeta' y hay $($candidatos.Count) archivo(s) .json. Indica cuál con -In."
+            }
+            $In = $candidatos[0].FullName
+        }
+    }
+    if (-not (Test-Path -LiteralPath $In -PathType Leaf)) { throw "No existe el archivo '$In'." }
     $json = Get-Content -LiteralPath $In -Raw -Encoding utf8
     if (-not $Out) { $Out = [IO.Path]::ChangeExtension((Resolve-Path -LiteralPath $In).Path, '.enc.json') }
 }
